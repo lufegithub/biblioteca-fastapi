@@ -1,82 +1,15 @@
-<div align="center">
+# API da Biblioteca
 
-# 📚 API da Biblioteca
+API REST em Python com FastAPI para consultar o acervo de uma biblioteca. O acervo fica em memória e reúne obras da literatura brasileira e latino-americana, algumas disponíveis para empréstimo e outras não.
 
-API REST em Python com **FastAPI** para consultar o acervo de uma biblioteca.
+## Requisitos
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)
-![Pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
+- Python 3.10 ou mais recente
+- Dependências listadas em `requirements.txt` (versões fixadas)
 
-</div>
+## Instalação
 
-O acervo fica em memória e reúne obras da literatura brasileira e latino-americana, algumas disponíveis para empréstimo e outras não.
-
-## 📑 Sumário
-
-- [Arquitetura](#️-arquitetura)
-- [Estrutura do projeto](#-estrutura-do-projeto)
-- [Instalação](#️-instalação)
-- [Como rodar a API](#-como-rodar-a-api)
-- [Endpoints](#-endpoints)
-- [Exemplos com curl](#-exemplos-com-curl)
-- [Testes](#-testes)
-- [Licença](#-licença)
-
-## 🏗️ Arquitetura
-
-```mermaid
-flowchart LR
-    C[Cliente HTTP] --> R["Rotas<br/>routers/livros.py"]
-    R -- Depends --> D["dependencies.py"]
-    D --> Repo["RepositorioLivros<br/>repository.py"]
-    Repo -. LivroNaoEncontradoError .-> M["main.py<br/>handler → 404"]
-    M --> C
-```
-
-| Camada | Responsabilidade |
-|--------|------------------|
-| **Rotas** | Recebem o repositório por injeção de dependência e nunca acessam a coleção de livros diretamente. |
-| **Repositório** | Não sabe nada de HTTP: quando não encontra um livro, lança `LivroNaoEncontradoError`. |
-| **API** (`main.py`) | Converte essa exceção em `404` com o corpo `{"detail": "Livro com id X não encontrado"}`. |
-
-## 📁 Estrutura do projeto
-
-```text
-biblioteca/
-├── __init__.py
-├── main.py            # app FastAPI, router e handler LivroNaoEncontradoError → HTTP 404
-├── schemas.py         # modelo Pydantic Livro e suas validações
-├── exceptions.py      # exceção de domínio LivroNaoEncontradoError (guarda o id buscado)
-├── repository.py      # RepositorioLivros: único dono da coleção em memória
-├── dependencies.py    # fornece o repositório via Depends (permite trocá-lo nos testes)
-└── routers/
-    ├── __init__.py
-    └── livros.py      # APIRouter com prefixo /livros e tag "Livros"
-tests/
-├── __init__.py
-└── test_livros.py     # testes de rotas (TestClient) e de validação do modelo
-requirements.txt       # dependências com versões fixadas
-```
-
-<details>
-<summary><b>Validações do modelo <code>Livro</code></b></summary>
-
-- `id` e `ano_publicacao` precisam ser maiores que zero
-- `titulo` e `autor` não podem ser vazios
-- espaços nas bordas dos textos são removidos automaticamente
-
-</details>
-
-## ⚙️ Instalação
-
-> [!NOTE]
-> Requer **Python 3.10** ou mais recente.
-
-<details open>
-<summary><b>🪟 Windows (PowerShell)</b></summary>
+**Windows (PowerShell)**
 
 ```powershell
 python -m venv .venv
@@ -84,16 +17,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-> [!TIP]
-> Se o PowerShell bloquear a ativação, rode antes:
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
->
-> No `cmd.exe`, ative com `.venv\Scripts\activate.bat`.
+Se o PowerShell bloquear a ativação, execute antes `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. No `cmd.exe`, ative com `.venv\Scripts\activate.bat`.
 
-</details>
-
-<details open>
-<summary><b>🐧 Linux / 🍎 macOS</b></summary>
+**Linux / macOS**
 
 ```bash
 python3 -m venv .venv
@@ -101,9 +27,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-</details>
-
-## 🚀 Como rodar a API
+## Execução
 
 Com o ambiente virtual ativado:
 
@@ -111,22 +35,32 @@ Com o ambiente virtual ativado:
 uvicorn biblioteca.main:app --reload
 ```
 
-| Recurso | URL |
-|---------|-----|
-| API | http://127.0.0.1:8000/livros |
-| Swagger (documentação interativa) | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
+| Recurso | URL                           |
+|---------|-------------------------------|
+| API     | http://127.0.0.1:8000/livros  |
+| Swagger | http://127.0.0.1:8000/docs    |
+| ReDoc   | http://127.0.0.1:8000/redoc   |
 
-## 🔌 Endpoints
+## Endpoints
 
-| Método | Rota | Descrição | Respostas |
-|:------:|------|-----------|-----------|
-| `GET` | `/livros` | Lista todos os livros | `200` |
-| `GET` | `/livros/{livro_id}` | Busca um livro pelo id | `200` · `404` · `422` |
+| Método | Rota                 | Descrição              | Respostas     |
+|--------|----------------------|------------------------|---------------|
+| GET    | `/livros`            | Lista todos os livros  | 200           |
+| GET    | `/livros/{livro_id}` | Busca um livro pelo id | 200, 404, 422 |
 
-## 💻 Exemplos com curl
+### Modelo `Livro`
 
-### ✅ `200` — listar todos os livros
+| Campo            | Tipo   | Regra                                   |
+|------------------|--------|-----------------------------------------|
+| `id`             | int    | maior que 0                             |
+| `titulo`         | string | não vazio; espaços nas bordas removidos |
+| `autor`          | string | não vazio; espaços nas bordas removidos |
+| `ano_publicacao` | int    | maior que 0                             |
+| `disponivel`     | bool   | disponibilidade para empréstimo         |
+
+## Exemplos
+
+**Listar todos os livros (200)**
 
 ```bash
 curl -i http://127.0.0.1:8000/livros
@@ -139,10 +73,9 @@ curl -i http://127.0.0.1:8000/livros
 ]
 ```
 
-> [!NOTE]
-> Resposta resumida. Se o acervo estiver vazio, a resposta é `[]` com status `200`.
+Resposta resumida. Com o acervo vazio, retorna `[]` com status 200.
 
-### ✅ `200` — buscar livro existente
+**Buscar livro existente (200)**
 
 ```bash
 curl -i http://127.0.0.1:8000/livros/1
@@ -152,7 +85,7 @@ curl -i http://127.0.0.1:8000/livros/1
 {"id": 1, "titulo": "Dom Casmurro", "autor": "Machado de Assis", "ano_publicacao": 1899, "disponivel": true}
 ```
 
-### ❌ `404` — livro inexistente
+**Livro inexistente (404)**
 
 ```bash
 curl -i http://127.0.0.1:8000/livros/999
@@ -162,68 +95,59 @@ curl -i http://127.0.0.1:8000/livros/999
 {"detail": "Livro com id 999 não encontrado"}
 ```
 
-### ⚠️ `422` — id inválido (zero, negativo ou texto)
+**Id inválido: zero, negativo ou texto (422)**
 
 ```bash
 curl -i http://127.0.0.1:8000/livros/0
 ```
 
-<details>
-<summary>Ver resposta</summary>
-
 ```json
-{
-  "detail": [
-    {
-      "type": "greater_than",
-      "loc": ["path", "livro_id"],
-      "msg": "Input should be greater than 0",
-      "input": "0",
-      "ctx": {"gt": 0}
-    }
-  ]
-}
+{"detail": [{"type": "greater_than", "loc": ["path", "livro_id"], "msg": "Input should be greater than 0", "input": "0", "ctx": {"gt": 0}}]}
 ```
-
-</details>
 
 ```bash
 curl -i http://127.0.0.1:8000/livros/abc
 ```
 
-<details>
-<summary>Ver resposta</summary>
-
 ```json
-{
-  "detail": [
-    {
-      "type": "int_parsing",
-      "loc": ["path", "livro_id"],
-      "msg": "Input should be a valid integer, unable to parse string as an integer",
-      "input": "abc"
-    }
-  ]
-}
+{"detail": [{"type": "int_parsing", "loc": ["path", "livro_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}]}
 ```
 
-</details>
+## Estrutura do projeto
 
-## 🧪 Testes
+```text
+biblioteca/
+├── main.py            # app FastAPI, router e handler que converte LivroNaoEncontradoError em 404
+├── schemas.py         # modelo Pydantic Livro e validações
+├── exceptions.py      # exceção de domínio LivroNaoEncontradoError (guarda o id buscado)
+├── repository.py      # RepositorioLivros: único dono da coleção em memória
+├── dependencies.py    # fornece o repositório via Depends (substituível nos testes)
+└── routers/
+    └── livros.py      # APIRouter com prefixo /livros e tag "Livros"
+tests/
+└── test_livros.py     # testes de rotas (TestClient) e de validação do modelo
+requirements.txt
+```
 
-Com o ambiente virtual ativado:
+### Arquitetura
+
+- **Rotas** recebem o repositório por injeção de dependência e nunca acessam a coleção diretamente.
+- **Repositório** não conhece HTTP: quando não encontra um livro, lança `LivroNaoEncontradoError`.
+- **API** (`main.py`) converte essa exceção em `404` com o corpo `{"detail": "Livro com id X não encontrado"}`.
+
+## Testes
 
 ```bash
 pytest -v
 ```
 
-Os testes cobrem:
+Cobertura:
 
-- [x] Listagem completa e listagem vazia (sobrescrevendo a dependência com `app.dependency_overrides`)
-- [x] Busca por id existente (`200`) e inexistente (`404`, com a mensagem esperada)
-- [x] Ids inválidos `0`, `-1` e `abc` (`422`)
-- [x] Validações do modelo `Livro`: título e autor vazios ou só com espaços, `id <= 0` e `ano_publicacao <= 0`
+- listagem completa e listagem vazia (via `app.dependency_overrides`)
+- busca por id existente (200) e inexistente (404, com a mensagem esperada)
+- ids inválidos `0`, `-1` e `abc` (422)
+- validações do modelo `Livro`: título e autor vazios ou só com espaços, `id <= 0` e `ano_publicacao <= 0`
 
-## 📄 Licença
+## Licença
 
-Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE) para mais detalhes.
+MIT. Consulte o arquivo [LICENSE](LICENSE).
