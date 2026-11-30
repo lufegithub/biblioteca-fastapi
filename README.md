@@ -141,12 +141,11 @@ requirements.txt
 pytest -v
 ```
 
-Cobertura:
-
-- listagem completa e listagem vazia (via `app.dependency_overrides`)
-- busca por id existente (200) e inexistente (404, com a mensagem esperada)
-- ids inválidos `0`, `-1` e `abc` (422)
-- validações do modelo `Livro`: título e autor vazios ou só com espaços, `id <= 0` e `ano_publicacao <= 0`
+| Arquivo              | O que verifica |
+|----------------------|----------------|
+| `test_livros.py`     | Rotas e modelo: listagem completa e vazia (via `app.dependency_overrides`), acervo com pelo menos 5 livros, formato JSON e tipos dos campos, busca de cada livro do acervo (200), ids sem livro (404 com a mensagem esperada), ids inválidos como `0`, `-1`, `1.5` e `abc` (422); validações do `Livro` (campos vazios, só espaços, ausentes, tipos errados, `id` e `ano_publicacao` <= 0) |
+| `test_repository.py` | Repositório e exceção: ids únicos no acervo, listagem que não expõe a coleção interna, `LivroNaoEncontradoError` com o id buscado e sem dependência de HTTP |
+| `test_arquitetura.py`| Boas práticas: modelos de resposta e respostas 404/422 declarados no OpenAPI, `livro_id` como inteiro maior que zero, funções com parâmetros e retorno tipados, rotas sem acesso direto à coleção e repositório sem importar FastAPI |
 
 ## Licença
 
